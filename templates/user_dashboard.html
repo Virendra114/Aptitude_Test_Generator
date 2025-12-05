@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Dashboard - TestMaster Pro</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+</head>
+
+<body>
+    <div class="dashboard-container">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2><i class="ph-bold ph-student"></i> My Tests</h2>
+                <div class="user-info">Welcome, {{ session.get('user_name') or 'User' }}</div>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="#" class="nav-item active" onclick="showUserSection('mytests'); return false;">
+                    <i class="ph-bold ph-pencil-simple"></i> My Tests
+                </a>
+                <a href="#" class="nav-item" onclick="showUserSection('history'); return false;">
+                    <i class="ph-bold ph-clock-counter-clockwise"></i> Test History
+                </a>
+            </nav>
+            <div class="sidebar-footer">
+                <a href="/logout" class="nav-item logout">
+                    <i class="ph-bold ph-sign-out"></i> Logout
+                </a>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <!-- My Tests Section -->
+            <section id="mytests" class="content-section active">
+                <h1><i class="ph-bold ph-clipboard-text"></i> Available Tests</h1>
+
+                <div id="testsGrid" class="results-grid">
+                </div>
+
+                <div id="noTests" style="display: none; text-align: center; padding: 60px;">
+                    <i class="ph-bold ph-clipboard"
+                        style="font-size: 64px; color: rgba(255,255,255,0.5); margin-bottom: 20px;"></i>
+                    <h3 style="color: rgb(7, 5, 5); margin-bottom: 12px;">No tests assigned yet</h3>
+                    <p style="color: rgb(7, 5, 5);">Please wait for your admin to assign a test.</p>
+                </div>
+            </section>
+
+            <!-- Test History Section -->
+            <section id="history" class="content-section">
+                <h1><i class="ph-bold ph-clock-counter-clockwise"></i> Test History</h1>
+
+                <div class="card">
+                    <div class="table-container">
+                        <table id="historyTable">
+                            <thead>
+                                <tr>
+                                    <th>Test Profile</th>
+                                    <th>Score</th>
+                                    <th>Percentage</th>
+                                    <th>Time Taken</th>
+                                    <th>Submitted At</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="historyTableBody">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div
+                    style="margin-top: 20px; padding: 16px; background: var(--primary-light); border-radius: 12px; color: var(--primary); font-size: 14px; text-align: center; border: 1px solid var(--primary); font-weight: 500;">
+                    💡 <strong>Tip:</strong> Click on any test row to see detailed question-wise analysis
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Test Taking Modal -->
+    <div id="testModal" class="modal">
+        <div class="modal-content test-modal">
+            <div class="test-header">
+                <h2 id="testTitle" style="margin: 0;"></h2>
+                <div class="test-info" style="display: flex; gap: 20px; align-items: center;">
+                    <span id="questionCounter" style="font-weight: 600;"></span>
+                    <span id="timer" class="timer">15</span>
+                </div>
+            </div>
+
+            <div class="test-progress">
+                <div id="progressBar" class="progress-bar"></div>
+            </div>
+
+            <div id="questionContainer" class="question-container" style="margin: 32px 0;">
+                <h3 id="questionText" style="font-size: 20px; margin-bottom: 24px;"></h3>
+                <div id="optionsContainer" class="options-container">
+                </div>
+            </div>
+
+            <div class="test-navigation" style="display: flex; justify-content: flex-end;">
+                <button id="nextBtn" class="btn-primary" onclick="nextQuestion()">
+                    <span>Next Question</span>
+                    <i class="ph-bold ph-arrow-right"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Results Modal -->
+    <div id="resultsModal" class="modal">
+        <div class="modal-content results-modal">
+            <span class="close" onclick="closeResultsModal()"
+                style="font-size: 32px; color: var(--light-muted); cursor: pointer; float: right;">&times;</span>
+            <div class="results-content" style="text-align: center; padding: 20px;">
+                <h2 style="font-size: 36px; margin-bottom: 32px;">🎉 Test Completed!</h2>
+                <div class="results-stats"
+                    style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-bottom: 32px;">
+                    <div class="result-stat"
+                        style="background: rgba(102, 126, 234, 0.1); padding: 24px; border-radius: 16px; border: 2px solid rgba(102, 126, 234, 0.3);">
+                        <h3 id="finalScore"
+                            style="font-size: 48px; font-weight: 800; color: var(--primary); margin-bottom: 8px;">
+                            0</h3>
+                        <p
+                            style="color: var(--text-secondary); font-weight: 600; text-transform: uppercase; font-size: 12px; letter-spacing: 1px;">
+                            Score</p>
+                    </div>
+                    <div class="result-stat"
+                        style="background: rgba(17, 153, 142, 0.1); padding: 24px; border-radius: 16px; border: 2px solid rgba(17, 153, 142, 0.3);">
+                        <h3 id="finalPercentage"
+                            style="font-size: 48px; font-weight: 800; color: var(--green); margin-bottom: 8px;">
+                            0%</h3>
+                        <p
+                            style="color: var(--text-secondary); font-weight: 600; text-transform: uppercase; font-size: 12px; letter-spacing: 1px;">
+                            Percentage</p>
+                    </div>
+                    <div class="result-stat"
+                        style="background: rgba(0, 210, 255, 0.1); padding: 24px; border-radius: 16px; border: 2px solid rgba(0, 210, 255, 0.3);">
+                        <h3 id="finalTime"
+                            style="font-size: 48px; font-weight: 800; color: var(--blue); margin-bottom: 8px;">
+                            0s</h3>
+                        <p
+                            style="color: var(--text-secondary); font-weight: 600; text-transform: uppercase; font-size: 12px; letter-spacing: 1px;">
+                            Time Taken</p>
+                    </div>
+                </div>
+                <button class="btn-primary" onclick="closeResultsModal()" style="padding: 16px 32px; font-size: 16px;">
+                    <i class="ph-bold ph-check-circle"></i> Done
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Test Details Modal -->
+    <div id="testDetailsModal" class="modal">
+        <div class="modal-content" style="max-width: 1000px;">
+            <div id="testDetailsContent"></div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='user.js') }}"></script>
+</body>
+
+</html>

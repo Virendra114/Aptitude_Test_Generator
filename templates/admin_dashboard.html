@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - TestMaster Pro</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <style>
+        /* Override inline styles from original file if any */
+        .sidebar-header {
+            background: transparent !important;
+        }
+
+        .nav-item.active {
+            background: var(--primary) !important;
+            color: white !important;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="dashboard-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2><i class="ph-bold ph-target"></i> Admin Panel</h2>
+                <div class="user-info">Welcome, {{ session.get('user_name') or 'Admin' }}</div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <a href="#" class="nav-item active" data-section="overview" onclick="showSection('overview', this)">
+                    <i class="ph-bold ph-chart-pie-slice"></i> Overview
+                </a>
+                <a href="#" class="nav-item" data-section="questions" onclick="showSection('questions', this)">
+                    <i class="ph-bold ph-question"></i> Questions
+                </a>
+                <a href="#" class="nav-item" data-section="assign" onclick="showSection('assign', this)">
+                    <i class="ph-bold ph-clipboard-text"></i> Assign Test
+                </a>
+                <a href="#" class="nav-item" data-section="results" onclick="showSection('results', this)">
+                    <i class="ph-bold ph-chart-bar"></i> Results
+                </a>
+                <a href="#" class="nav-item" data-section="users" onclick="showSection('users', this)">
+                    <i class="ph-bold ph-users"></i> Users
+                </a>
+                <a href="#" class="nav-item" data-section="assignedtests" onclick="showSection('assignedtests', this)">
+                    <i class="ph-bold ph-list-checks"></i> Assigned Tests
+                </a>
+            </nav>
+
+            <div class="sidebar-footer" style="padding: 16px;">
+                <a href="/logout" class="nav-item logout">
+                    <i class="ph-bold ph-sign-out"></i> Logout
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Overview Section -->
+            <section id="overview" class="content-section active">
+                <h1 class="Dashboard-Overview"><i class="ph-bold ph-chart-pie-slice"></i> Dashboard Overview
+                    <div class="create-user-wrapper">
+                        <button class="create-user-btn nav-item" data-section="createuser"
+                            onclick="showSection('createuser', this)">
+                            <i class="ph-bold ph-user-plus"></i> Create User
+                        </button>
+                    </div>
+                </h1>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon"><i class="ph-bold ph-question"></i></div>
+                        <div class="stat-info">
+                            <div class="stat-value" id="totalQuestions">0</div>
+                            <div class="stat-label">Total Questions</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon"><i class="ph-bold ph-users"></i></div>
+                        <div class="stat-info">
+                            <div class="stat-value" id="totalUsers">0</div>
+                            <div class="stat-label">Total Users</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon"><i class="ph-bold ph-check-circle"></i></div>
+                        <div class="stat-info">
+                            <div class="stat-value" id="totalTests">0</div>
+                            <div class="stat-label">Tests Completed</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon"><i class="ph-bold ph-percent"></i></div>
+                        <div class="stat-info">
+                            <div class="stat-value" id="avgScore">0%</div>
+                            <div class="stat-label">Average Score</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="overview-grid">
+                    <!-- Recent Results -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Recent Activity</h3>
+                            <button class="btn-text" onclick="showSection('results')">View All</button>
+                        </div>
+                        <div class="table-container">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>User</th>
+                                        <th>Profile</th>
+                                        <th>Percentage</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="overviewRecentResults">
+                                    <tr>
+                                        <td colspan="4" class="muted">Loading...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- New Users -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>New Users</h3>
+                            <button class="btn-text" onclick="showSection('users')">View All</button>
+                        </div>
+                        <div class="user-list" id="overviewRecentUsers">
+                            <div class="muted">Loading...</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Questions Section -->
+            <section id="questions" class="content-section">
+                <div class="action-bar">
+                    <h2><i class="ph-bold ph-question"></i> Manage Questions</h2>
+                    <div class="filter-group">
+                        <select id="questionProfileFilter" onchange="loadQuestions()">
+                            <option value="all">All Profiles</option>
+                            <option value="Flutter-Developer">Flutter-Developer</option>
+                            <option value="Python-Developer">Python-Developer</option>
+                            <option value="Java-Developer">Java-Developer</option>
+                            <option value="ReactJS-Developer">ReactJS-Developer</option>
+                        </select>
+                        <button class="btn btn-primary" onclick="openNewQuestionModal()">+ Add Question</button>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Question</th>
+                                    <th style="width: 140px;">Profile</th>
+                                    <th style="width: 110px;">Difficulty</th>
+                                    <th style="width: 100px;">Correct</th>
+                                    <th style="width: 180px;">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="questionsTableBody">
+                                <tr>
+                                    <td colspan="5" class="muted" style="text-align: center;">Loading...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Assign Test Section -->
+            <section id="assign" class="content-section">
+                <h2><i class="ph-bold ph-clipboard-text"></i> Assign Test</h2>
+                <div class="card">
+                    <form id="assignTestForm" , style="margin: 15px 10px;">
+                        <div
+                            style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin: 15px 10px;">
+                            <div class="form-group">
+                                <label>Assign To (User)</label>
+                                <select id="assignEmail" required>
+                                    <option value="">Select a user...</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Test Profile</label>
+                                <select id="assignProfile">
+                                    <option value="Flutter-Developer">Flutter-Developer</option>
+                                    <option value="Python-Developer">Python-Developer</option>
+                                    <option value="Java-Developer">Java-Developer</option>
+                                    <option value="ReactJS-Developer">ReactJS-Developer</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+                            <div class="form-group" id="customAssignProfileGroup" style="display:none;">
+                                <label>Enter Custom Profile</label>
+                                <input type="text" id="customAssignProfile" placeholder="Write your profile type">
+                            </div>
+
+                            <div class="form-group">
+                                <label>No. of Questions</label>
+                                <input type="number" id="numQuestions" min="5" value="20" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Time/Question (s)</label>
+                                <input type="number" id="timeLimit" min="10" value="15" required>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Assign Test</button>
+                        <span id="assignMsg"></span>
+                    </form>
+                </div>
+            </section>
+
+            <!-- Results Section -->
+            <section id="results" class="content-section">
+                <div class="action-bar">
+                    <h2><i class="ph-bold ph-chart-bar"></i> Test Results</h2>
+                    <div class="filter-group">
+                        <select id="resultsProfileFilter" onchange="loadResults()">
+                            <option value="all">All Profiles</option>
+                            <option value="Flutter-Developer">Flutter-Developer</option>
+                            <option value="Python-Developer">Python-Developer</option>
+                            <option value="Java-Developer">Java-Developer</option>
+                            <option value="ReactJS-Developer">ReactJS-Developer</option>
+                        </select>
+                        <select id="resultsDateFilter" onchange="loadResults()">
+                            <option value="all">All Time</option>
+                            <option value="today">Today</option>
+                            <option value="week">This Week</option>
+                            <option value="month">This Month</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="results-grid" id="resultsGrid">
+                    <div class="muted">Loading...</div>
+                </div>
+            </section>
+
+            <!-- Users Section -->
+            <section id="users" class="content-section">
+                <div class="action-bar">
+                    <h2><i class="ph-bold ph-users"></i> All Users</h2>
+                    <div class="filter-group">
+                        <input type="text" id="userSearchBar" placeholder="🔍 Search users..." style="min-width: 300px;"
+                            oninput="renderUsers()">
+                        <select id="userProfileFilter" onchange="renderUsers()">
+                            <option value="all">All Profiles</option>
+                            <option value="Flutter-Developer">Flutter-Developer</option>
+                            <option value="Python-Developer">Python-Developer</option>
+                            <option value="Java-Developer">Java-Developer</option>
+                            <option value="ReactJS-Developer">ReactJS-Developer</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Name</th>
+                                    <th>Email</th>
+                                    <th>Role</th>
+                                    <th>Profile</th>
+                                </tr>
+                            </thead>
+                            <tbody id="usersTableBody">
+                                <tr>
+                                    <td colspan="4" class="muted" style="text-align: center;">Loading...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Assigned Tests Section -->
+            <section id="assignedtests" class="content-section">
+                <div class="action-bar">
+                    <h2><i class="ph-bold ph-list-checks"></i> All Assigned Tests</h2>
+                    <div class="filter-group">
+                        <select id="assignedTestsProfileFilter" onchange="loadAssignedTests()">
+                            <option value="all">All Profiles</option>
+                            <option value="Flutter-Developer">Flutter-Developer</option>
+                            <option value="Python-Developer">Python-Developer</option>
+                            <option value="Java-Developer">Java-Developer</option>
+                            <option value="ReactJS-Developer">ReactJS-Developer</option>
+                        </select>
+                        <input type="text" id="assignedTestsSearchBar" placeholder="🔍 Search by email..."
+                            oninput="loadAssignedTests()" style="min-width: 250px;">
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Assigned To</th>
+                                    <th>Test Profile</th>
+                                    <th>Questions</th>
+                                    <th>Time/Question</th>
+                                    <th>Assigned By</th>
+                                    <th>Assigned At</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="assignedTestsTableBody">
+                                <tr>
+                                    <td colspan="7" class="muted" style="text-align: center;">Loading...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Add this NEW section in admin_dashboard.html after the Users section -->
+
+            <!-- Create User Section -->
+            <section id="createuser" class="content-section">
+                <div class="card" style="margin-bottom: 24px; padding: 15px 10px;">
+                    <h3 style="margin-bottom: 16px; font-size: 18px;">Create User Account</h3>
+                    <form id="createUserForm" autocomplete="off">
+                        <div
+                            style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;">
+                            <div class="form-group">
+                                <label>Full Name</label>
+                                <input type="text" id="newUserName" required placeholder="Enter full name"
+                                    autocomplete="off">
+                            </div>
+                            <div class="form-group">
+                                <label>Email</label>
+                                <input type="email" id="newUserEmail" required placeholder="Enter email"
+                                    autocomplete="off">
+                            </div>
+                            <div class="form-group">
+                                <label>Password</label>
+                                <input type="password" id="newUserPassword" required placeholder="Create password"
+                                    minlength="6" autocomplete="new-password">
+                            </div>
+                            <div class="form-group">
+                                <label>Profile Type</label>
+                                <select id="newUserProfile">
+                                    <option value="Flutter-Developer">Flutter-Developer</option>
+                                    <option value="Python-Developer">Python-Developer</option>
+                                    <option value="Java-Developer">Java-Developer</option>
+                                    <option value="ReactJS-Developer">ReactJS-Developer</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+                            <div class="form-group" id="newUserCustomProfileGroup" style="display:none;">
+                                <label>Custom Profile</label>
+                                <input type="text" id="newUserCustomProfile" placeholder="Enter profile type">
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Create User</button>
+                        <span id="createUserMsg"></span>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <h3 style="margin-bottom: 16px; font-size: 18px; margin: 15px 10px; padding: 15px 10px;">Upload
+                        Questions (PDF or DOCX) &
+                        Assign Test</h3>
+
+                    <form id="uploadPDFForm" enctype="multipart/form-data"
+                        style="margin: 15px 10px; padding: 15px 10px;">
+                        <div
+                            style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;">
+                            <div class="form-group">
+                                <label>Select User</label>
+                                <select id="pdfUserEmail" required>
+                                    <option value="">Select a user...</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Test Profile</label>
+                                <select id="pdfProfile" required>
+                                    <option value="Flutter-Developer">Flutter-Developer</option>
+                                    <option value="Python-Developer">Python-Developer</option>
+                                    <option value="Java-Developer">Java-Developer</option>
+                                    <option value="ReactJS-Developer">ReactJS-Developer</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+                            <div class="form-group" id="pdfCustomProfileGroup" style="display:none;">
+                                <label>Custom Profile</label>
+                                <input type="text" id="pdfCustomProfile" placeholder="Enter profile type">
+                            </div>
+                            <div class="form-group">
+                                <label>No. of Questions</label>
+                                <input type="number" id="pdfNumQuestions" min="5" value="50" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Time/Question (s)</label>
+                                <input type="number" id="pdfTimeLimit" min="10" value="30" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Upload File (PDF or DOCX)</label>
+                                <input type="file" id="pdfFile" accept=".pdf,.docx" required style="padding: 8px;">
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="ph-bold ph-upload"></i> Upload & Assign Test
+                        </button>
+                        <span id="uploadPDFMsg"></span>
+                    </form>
+                </div>
+
+                <div class="card" style="margin-top: 24px;">
+                    <h3 style="margin-bottom: 16px; font-size: 18px; padding: 15px 10px;">📋 Recently Created Users</h3>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Name</th>
+                                    <th>Email</th>
+                                    <th>Profile</th>
+                                    <th>Created</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recentlyCreatedUsersTable">
+                                <tr>
+                                    <td colspan="4" class="muted" style="text-align: center;">No users created yet</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+
+
+        </main>
+    </div>
+
+    <!-- Question Modal -->
+    <div id="questionModalBackdrop" class="modal-backdrop">
+        <div class="modal-card">
+            <h2>Add New Question</h2>
+            <form id="questionForm">
+                <div class="form-group">
+                    <label>Question</label>
+                    <textarea id="q_question" rows="3" required></textarea>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                    <div class="form-group">
+                        <label>Option A</label>
+                        <input type="text" id="q_a" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Option B</label>
+                        <input type="text" id="q_b" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Option C</label>
+                        <input type="text" id="q_c" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Option D</label>
+                        <input type="text" id="q_d" required>
+                    </div>
+                </div>
+                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;">
+                    <div class="form-group">
+                        <label>Correct Option</label>
+                        <select id="q_correct" required>
+                            <option value="A">A</option>
+                            <option value="B">B</option>
+                            <option value="C">C</option>
+                            <option value="D">D</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Profile</label>
+                        <select id="q_profile">
+                            <option value="Flutter-Developer">Flutter-Developer</option>
+                            <option value="Python-Developer">Python-Developer</option>
+                            <option value="Java-Developer">Java-Developer</option>
+                            <option value="ReactJS-Developer">ReactJS-Developer</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Difficulty</label>
+                        <select id="q_difficulty">
+                            <option value="Easy">Easy</option>
+                            <option value="Medium">Medium</option>
+                            <option value="Hard">Hard</option>
+                        </select>
+                    </div>
+                </div>
+                <div style="display: flex; gap: 12px;">
+                    <button type="submit" class="btn btn-primary">Save Question</button>
+                    <button type="button" class="btn" onclick="closeQuestionModal()"
+                        style="background: var(--gray-200); color: var(--gray-700);">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Result Detail Modal -->
+    <div id="resultModalBackdrop" class="modal-backdrop">
+        <div class="modal-card">
+            <h2>Test Details</h2>
+            <div id="resultModalBody"></div>
+            <button class="btn btn-primary" onclick="closeResultModal()" style="margin-top: 20px;">Close</button>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='admin.js') }}"></script>
+</body>
+
+</html>

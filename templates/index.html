@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TestMaster Pro - Login</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+</head>
+
+<body>
+    <div class="auth-container">
+        <div class="auth-card">
+            <div class="auth-header">
+                <h1><i class="ph-bold ph-target"></i> TestMaster Pro</h1>
+                <p>Advanced Test Management System</p>
+            </div>
+
+            <div class="tab-buttons">
+                <button class="tab-btn active" onclick="showLogin()">Login</button>
+                <button class="tab-btn" onclick="showSignup()">Sign Up</button>
+            </div>
+
+            <!-- Login Form -->
+            <form id="loginForm" class="auth-form" autocomplete="off">
+                <div class="form-group">
+                    <label for="loginEmail"><i class="ph ph-envelope"></i> Email</label>
+                    <input type="email" id="loginEmail" name="email" required placeholder="Enter your email"
+                        autocomplete="off">
+                </div>
+                <div class="form-group">
+                    <label for="loginPassword"><i class="ph ph-lock"></i> Password</label>
+                    <input type="password" id="loginPassword" name="password" required placeholder="Enter your password"
+                        autocomplete="new-password">
+                </div>
+                <button type="submit" class="btn-primary">
+                    <i class="ph-bold ph-sign-in"></i> Login
+                </button>
+            </form>
+
+            <!-- Signup Form -->
+            <form id="signupForm" class="auth-form" style="display: none;" autocomplete="off">
+                <div class="form-group">
+                    <label for="signupName"><i class="ph ph-user"></i> Full Name</label>
+                    <input type="text" id="signupName" name="name" required placeholder="Enter your full name"
+                        autocomplete="off">
+                </div>
+
+                <div class="form-group">
+                    <label for="signupEmail"><i class="ph ph-envelope"></i> Email</label>
+                    <input type="email" id="signupEmail" name="email" required placeholder="Enter your email"
+                        autocomplete="off">
+                </div>
+
+                <div class="form-group">
+                    <label for="signupPassword"><i class="ph ph-lock"></i> Password</label>
+                    <input type="password" id="signupPassword" name="password" required placeholder="Create a password"
+                        autocomplete="new-password" minlength="6">
+                </div>
+
+                <div class="form-group">
+                    <label for="signupProfile"><i class="ph ph-briefcase"></i> Profile Type</label>
+                    <select id="signupProfile" name="profile" autocomplete="off">
+                        <option value="Python-Developer">Python Developer</option>
+                        <option value="Java-Developer">Java Developer</option>
+                        <option value="ReactJS-Developer">ReactJS Developer</option>
+                        <option value="Flutter-Developer">Flutter Developer</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+
+                <!-- Custom Profile Input (Hidden by default) -->
+                <div class="form-group" id="customProfileGroup" style="display: none;">
+                    <label for="customProfile"><i class="ph ph-pencil"></i> Enter Your Profile</label>
+                    <input type="text" id="customProfile" placeholder="Write your profile type">
+                </div>
+
+                <button type="submit" class="btn-primary">
+                    <i class="ph-bold ph-user-plus"></i> Create Account
+                </button>
+            </form>
+
+            <div id="message" class="message"></div>
+        </div>
+    </div>
+
+    <script>
+        // Prevent autofill on page load
+        window.addEventListener('load', function () {
+            setTimeout(function () {
+                document.getElementById('loginEmail').value = '';
+                document.getElementById('loginPassword').value = '';
+                document.getElementById('signupName').value = '';
+                document.getElementById('signupEmail').value = '';
+                document.getElementById('signupPassword').value = '';
+            }, 100);
+        });
+
+        function showLogin() {
+            document.getElementById('loginForm').style.display = 'block';
+            document.getElementById('signupForm').style.display = 'none';
+            document.querySelectorAll('.tab-btn')[0].classList.add('active');
+            document.querySelectorAll('.tab-btn')[1].classList.remove('active');
+
+            // Clear fields when switching
+            document.getElementById('loginEmail').value = '';
+            document.getElementById('loginPassword').value = '';
+        }
+
+        function showSignup() {
+            document.getElementById('loginForm').style.display = 'none';
+            document.getElementById('signupForm').style.display = 'block';
+            document.querySelectorAll('.tab-btn')[0].classList.remove('active');
+            document.querySelectorAll('.tab-btn')[1].classList.add('active');
+
+            // Clear fields when switching
+            document.getElementById('signupName').value = '';
+            document.getElementById('signupEmail').value = '';
+            document.getElementById('signupPassword').value = '';
+        }
+
+        function showMessage(text, type) {
+            const messageDiv = document.getElementById('message');
+            messageDiv.textContent = text;
+            messageDiv.className = `message ${type}`;
+            messageDiv.style.display = 'block';
+            setTimeout(() => {
+                messageDiv.style.display = 'none';
+            }, 4000);
+        }
+
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+
+            try {
+                const response = await fetch('/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ email, password }),
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showMessage(`Welcome back, ${data.name}! 🎉`, 'success');
+                    setTimeout(() => {
+                        if (data.role === 'admin') {
+                            window.location.href = '/admin/dashboard';
+                        } else {
+                            window.location.href = '/user/dashboard';
+                        }
+                    }, 1000);
+                } else {
+                    showMessage(data.error || 'Login failed', 'error');
+                }
+            } catch (error) {
+                showMessage('Network error. Please try again.', 'error');
+            }
+        });
+
+        document.getElementById('signupForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const name = document.getElementById('signupName').value;
+            const email = document.getElementById('signupEmail').value;
+            const password = document.getElementById('signupPassword').value;
+            let profile = document.getElementById('signupProfile').value;
+            if (profile === 'Other') {
+                profile = document.getElementById('customProfile').value.trim();
+                if (!profile) {
+                    showMessage('Please enter your profile type', 'error');
+                    return;
+                }
+            }
+
+            try {
+                const response = await fetch('/signup', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ name, email, password, profile }),
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showMessage('Account created successfully! Please login. ✨', 'success');
+                    setTimeout(() => {
+                        showLogin();
+                        document.getElementById('signupForm').reset();
+                    }, 1500);
+                } else {
+                    showMessage(data.error || 'Signup failed', 'error');
+                }
+            } catch (error) {
+                showMessage('Network error. Please try again.', 'error');
+            }
+        });
+
+        // Show/hide custom profile input on "Other" select
+        document.getElementById('signupProfile').addEventListener('change', function () {
+            const customGroup = document.getElementById('customProfileGroup');
+
+            if (this.value === 'Other') {
+                customGroup.style.display = 'block';
+            } else {
+                customGroup.style.display = 'none';
+                document.getElementById('customProfile').value = '';
+            }
+        });
+
+    </script>
+</body>
+
+</html>
